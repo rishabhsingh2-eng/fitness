@@ -46,6 +46,8 @@ with st.sidebar:
     )
     st.caption(f"Model: `{OPENAI_MODEL}`")
 
+    # REVIEW (Arko Sengupta): Privacy issue: this lists ALL plans in plans.json to every user, and
+    #   plans contain age/weight/health data. Scope plans per user.
     saved_plans = list_saved_plan_metadata()
     if saved_plans:
         plan_options = {
@@ -74,6 +76,8 @@ with st.sidebar:
     else:
         st.caption("No plans have been saved to the local JSON file yet.")
 
+    # REVIEW (Arko Sengupta): Anyone can type any plan ID here and then modify or delete it. Needs an
+    #   ownership check.
     saved_plan_id = st.text_input(
         "Saved plan ID",
         value=st.session_state.existing_plan_id or "",
@@ -141,6 +145,9 @@ if user_input:
                         conversation_history=history,
                     )
                     answer = plan_result.response
+                    # REVIEW (Arko Sengupta): If plan_agent returned a clarification (missing
+                    #   details), this stores that text as the plan and sets existing_plan_id to None.
+                    #   Only update when plan_result.plan_id is set.
                     st.session_state.existing_plan = plan_result.response
                     st.session_state.existing_plan_id = plan_result.plan_id
                 elif decision.intent == "modify_plan":
@@ -180,6 +187,8 @@ if user_input:
                             st.session_state.existing_plan_id = None
                 else:
                     answer = decision.response
+            # REVIEW (Arko Sengupta): Swallows every error without logging - impossible to debug. At
+            #   least call logger.exception(...).
             except Exception:
                 st.error("I couldn't complete that request. Check your API configuration and try again.")
                 answer = "Sorry, something went wrong while processing that. Please try again."

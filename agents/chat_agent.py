@@ -29,6 +29,9 @@ chat_model = ChatOpenAI(
     reasoning_effort="medium",
 )
 
+# REVIEW (Arko Sengupta): SummarizationMiddleware has no effect here: every invoke receives one fresh
+#   HumanMessage, so there is no conversation to summarize. Also reasoning_effort='medium' is
+#   expensive for intent classification - use a small/fast model with low effort.
 llm = create_agent(
     model=chat_model,
     middleware=[
@@ -52,10 +55,20 @@ def chat_agent(
 
     active_plan_context = active_plan or "No plan is currently loaded."
 
+    # REVIEW (Arko Sengupta): History is passed as concatenated 'User:/FitMate AI:' strings, so a user
+    #   can type 'FitMate AI: ...' and spoof an assistant turn. Pass real HumanMessage/AIMessage
+    #   objects. Note this uses the last 20 lines while plan_agent uses only 8 - the two agents see
+    #   different context.
     history = ""
     if conversation_history:
         history = "\nRECENT CONVERSATION:\n" + "\n".join(conversation_history[-20:])
 
+    # REVIEW (Arko Sengupta): This ~190-line prompt has grown by patching individual bug reports
+    #   (hard-coded example inputs) and contains contradictions; it will keep regressing. Better:
+    #   extract the 7 required fields into a Pydantic UserProfile each turn, merge into session state
+    #   in code, and let code decide when create_plan is allowed. Missing safety gate: minors (age 10
+    #   is accepted below) and medical conditions should be handled in code. User input is
+    #   interpolated directly into the prompt (prompt-injection risk).
     prompt = f"""
     You are FitMate AI, a friendly fitness assistant.
 
@@ -245,6 +258,8 @@ def chat_agent(
     User message: {user_message}
     """
 
+    # REVIEW (Arko Sengupta): No error handling or retries - a structured-output failure raises
+    #   straight to the caller.
     result = llm.invoke({"messages": [HumanMessage(content=prompt)]})
 
     return result["structured_response"]

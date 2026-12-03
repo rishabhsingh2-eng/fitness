@@ -33,6 +33,9 @@ def _load_records() -> list[dict[str, Any]]:
     return content["plans"]
 
 
+# REVIEW (Arko Sengupta): Good: atomic write via temp file + replace. But there is no file locking -
+#   two Streamlit sessions saving at once means last write wins and a plan is lost. Use SQLite.
+#   Records also have no owner/user_id, so every user can read/modify/delete every plan.
 def _save_records(records: list[dict[str, Any]]) -> None:
     path = _storage_path()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -109,6 +112,8 @@ def update_plan_data(plan_id: str, updates_json: str) -> str:
             data = record.setdefault("data", {})
             if not isinstance(data, dict):
                 return "Stored plan data is invalid and cannot be updated."
+            # REVIEW (Arko Sengupta): Arbitrary keys from LLM-generated JSON are merged into stored
+            #   data without schema validation.
             data.update(updates)
             record["updated_at"] = _utc_now()
             _save_records(records)

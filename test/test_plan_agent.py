@@ -1,4 +1,6 @@
 
+# REVIEW (Arko Sengupta): No asserts; calls the real API and writes to the real data/plans.json. Use a
+#   temporary FITMATE_PLAN_STORE path and mocks.
 from agents.plan_agent import plan_agent
 
 

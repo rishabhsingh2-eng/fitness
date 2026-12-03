@@ -13,6 +13,8 @@ from agents.plan_storage import (
 )
 
 
+# REVIEW (Arko Sengupta): plan_id is whatever UUID the LLM writes back; models mis-copy UUIDs. Take
+#   the ID from the save_plan_data tool result instead of trusting the model output.
 class PlanAgentResult(BaseModel):
     response: str = Field(description="Fitness plan or clarification to show the user")
     plan_id: Optional[str] = Field(default=None, description="UUID for the saved plan")
@@ -37,8 +39,14 @@ def plan_agent(
 
     history = ""
     if conversation_history:
+        # REVIEW (Arko Sengupta): Only the last 8 lines (4 turns) are used, but chat_agent uses 20. If
+        #   the user gave details over more than 4 turns, chat_agent says 'complete' while this agent
+        #   cannot see them and asks again.
         history = "\nRECENT CONVERSATION:\n" + "\n".join(conversation_history[-8:])
 
+    # REVIEW (Arko Sengupta): Prompt contradiction below: 'Never use assumptions or defaults' vs rule
+    #   8 'Use a reasonable default... label it'. Pick one. For long (1-2 year) plans, consider
+    #   generating a structured JSON plan rendered by a template instead of one huge free-text answer.
     if intent == "create_plan":
 
         prompt = f"""

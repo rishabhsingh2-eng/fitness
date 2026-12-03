@@ -7,6 +7,8 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-6-luna")
 OPENAI_SUMMARY_MODEL = os.getenv("OPENAI_SUMMARY_MODEL", "gpt-5.4-mini")
 
+# REVIEW (Arko Sengupta): Raising at import time means no module (or test) can be imported without an
+#   API key. Validate lazily (e.g. a get_settings() function) or use pydantic-settings.
 if not OPENAI_API_KEY:
     raise ValueError("OpenAI API key is missing!")
 

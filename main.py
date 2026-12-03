@@ -1,3 +1,6 @@
+# REVIEW (Arko Sengupta): Project-level notes: (1) requirements.txt is UTF-16 + CRLF (PowerShell 'pip
+#   freeze >') and lists every transitive dependency - regenerate as UTF-8 with direct dependencies
+#   only. (2) data/plans.json holds real user health data next to the code and is not gitignored.
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import SystemMessage, HumanMessage
 from config import OPENAI_MODEL, OPENAI_SUMMARY_MODEL
@@ -8,6 +11,8 @@ from agents.plan_agent import plan_agent
 
 # Initialize the LLM
 
+# REVIEW (Arko Sengupta): Dead code: `model`, `llm` and `messages` below are never used, and
+#   SystemMessage/HumanMessage/create_agent/SummarizationMiddleware imports are unused. Remove them.
 model = ChatOpenAI(
     model=OPENAI_MODEL,
     reasoning_effort="medium",
@@ -40,6 +45,8 @@ print("Welcome to FitMate AI!")
 print("Type 'exit' to end the conversation.")
 
 # Continuous conversation
+# REVIEW (Arko Sengupta): This routing logic is duplicated in streamlit_app.py. Move it into one
+#   handle_turn() function used by both entry points.
 while True:
 
     # Get user input
@@ -50,6 +57,8 @@ while True:
         print("FitMate AI: Goodbye! Stay healthy!")
         break
 
+    # REVIEW (Arko Sengupta): 'DELETE <uuid>' only works if the LLM first classifies it as
+    #   delete_plan. Check exact commands deterministically in code BEFORE calling the LLM.
     decision = chat_agent(
         user_input,
         conversation_history,
@@ -68,6 +77,9 @@ while True:
             intent="create_plan",
             conversation_history=conversation_history
         )
+        # REVIEW (Arko Sengupta): If plan_agent asked for missing details instead of creating a plan,
+        #   this saves the clarification text as the plan and sets the plan ID to None. Only update
+        #   state when plan_result.plan_id is set.
         existing_plan = plan_result.response
         existing_plan_id = plan_result.plan_id
         print("\nFitMate AI:\n", plan_result.response)
